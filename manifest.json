@@ -1,0 +1,25 @@
+{
+  "name": "FLICKSIDE · SoccerStars Online",
+  "short_name": "SoccerStars",
+  "description": "Masa üstü online multiplayer futbol oyunu (tam ekran destekli).",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0b110e",
+  "theme_color": "#0b110e",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230b110e'/%3E%3Ccircle cx='96' cy='96' r='74' fill='%231d5fc0'/%3E%3Ccircle cx='96' cy='96' r='52' fill='%233f8df0'/%3E%3Ctext x='96' y='118' font-family='Arial,Helvetica,sans-serif' font-size='68' font-weight='800' text-anchor='middle' fill='%23fff'%3E9%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='108' fill='%230b110e'/%3E%3Ccircle cx='256' cy='256' r='198' fill='%231d5fc0'/%3E%3Ccircle cx='256' cy='256' r='140' fill='%233f8df0'/%3E%3Ctext x='256' y='314' font-family='Arial,Helvetica,sans-serif' font-size='182' font-weight='800' text-anchor='middle' fill='%23fff'%3E9%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

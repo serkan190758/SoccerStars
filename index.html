@@ -2789,8 +2789,11 @@ function firstContact(i, dx, dy, max) {
   }
   return best;
 }
-function drawAim() {
-  const b = bodies[aim.i], { dx, dy, power } = aim;
+function drawAim(a = aim) {
+  if (!a) return;
+  const b = bodies[a.i];
+  if (!b) return;
+  const { dx, dy, power } = a;
   ctx.lineCap = 'round';
   ctx.strokeStyle = 'rgba(0,20,8,.45)'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(b.x, b.y, PR + 8, 0, TAU); ctx.stroke();
   if (power <= 0) {
@@ -2806,7 +2809,7 @@ function drawAim() {
   ctx.strokeStyle = col; ctx.lineWidth = 6; const a0 = Math.atan2(dy, dx);
   ctx.beginPath(); ctx.arc(b.x, b.y, PR + 8, a0 - Math.PI * power, a0 + Math.PI * power); ctx.stroke();
   // Trajectory dots with a contact ghost
-  const max = 110 + power * 190, hit = firstContact(aim.i, dx, dy, max);
+  const max = 110 + power * 190, hit = firstContact(a.i, dx, dy, max);
   ctx.fillStyle = '#fff';
   for (let d = PR + 34 + power * 50; d < hit + PR; d += 15) {
     ctx.globalAlpha = clamp(1 - d / (max + PR), 0.08, 1);
@@ -2823,24 +2826,6 @@ function drawAim() {
   ctx.lineTo(...P(e - 8, -13)); ctx.lineTo(...P(e - 8, -5)); ctx.lineTo(...P(s, -3)); ctx.closePath();
   ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,20,8,.6)'; ctx.lineWidth = 4; ctx.stroke(); ctx.fillStyle = col; ctx.fill();
 }
-function drawRemoteAim() {
-  const ra = net.remoteAim;
-  if (!ra || performance.now() - ra.at > 2200) { net.remoteAim = null; return; }
-  const b = bodies[ra.i];
-  if (!b) return;
-  ctx.save();
-  ctx.globalAlpha = 0.55;
-  ctx.lineCap = 'round';
-  const a0 = Math.atan2(ra.dy, ra.dx);
-  ctx.strokeStyle = TEAM[b.team].css; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(b.x, b.y, PR + 8, a0 - Math.PI * ra.power, a0 + Math.PI * ra.power); ctx.stroke();
-  if (ra.power > 0.02) {
-    const s = PR + 14, e = s + 10 + ra.power * 44;
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(b.x + ra.dx * s, b.y + ra.dy * s); ctx.lineTo(b.x + ra.dx * e, b.y + ra.dy * e); ctx.stroke();
-  }
-  ctx.restore();
-}
 function render() {
   const amt = shake * S;
   shX = amt ? (Math.random() - 0.5) * amt * 1.6 : 0; shY = amt ? (Math.random() - 0.5) * amt * 1.6 : 0;
@@ -2853,8 +2838,9 @@ function render() {
   if (lastBall) roll(bp[0] - lastBall[0], bp[1] - lastBall[1]);
   lastBall = bp;
 
+  const activeAim = aim || (cfg.mode === 'online' && turn !== myIndex() ? net.remoteAim : null);
   worldXf(ctx, shX, shY);
-  if (state === 'aim' && !aim) {
+  if (state === 'aim' && !activeAim) {
     const pulse = 0.5 + 0.5 * Math.sin(clock * 4.5);
     for (let i = turn * 5; i < turn * 5 + 5; i++) {
       const [x, y] = pos[i], g = ctx.createRadialGradient(x, y, PR - 2, x, y, PR + 20);
@@ -2871,8 +2857,7 @@ function render() {
   stamp(ballShade, bp[0], bp[1]);
   worldXf(ctx, shX, shY);
   drawNet(0); drawNet(1);
-  if (aim && state === 'aim') drawAim();
-  else if (net.remoteAim && state === 'aim' && cfg.mode === 'online' && turn !== myIndex()) drawRemoteAim();
+  if (activeAim && state === 'aim') drawAim(activeAim);
   for (const p of particles) {
     ctx.globalAlpha = clamp(p.life / p.max * 1.8, 0, 1); ctx.fillStyle = p.color;
     if (p.paper) {
@@ -2902,10 +2887,9 @@ function updateDrag(e) {
   else { aim.dx = dx / d; aim.dy = dy / d; aim.power = clamp((d - PR) / PULL, 0.001, 1); }
   if (onlineReady() && turn === myIndex()) {
     const now = performance.now();
-    if (now - net.aimAt > 75) {
+    if (now - net.aimAt > 45) {
       net.aimAt = now;
-      if (aim.power <= 0) send({ t: 'aim', clear: 1 });
-      else send({ t: 'aim', i: aim.i, dx: Math.round(aim.dx * 1000) / 1000, dy: Math.round(aim.dy * 1000) / 1000, p: Math.round(aim.power * 1000) / 1000 });
+      send({ t: 'aim', i: aim.i, dx: Math.round(aim.dx * 1000) / 1000, dy: Math.round(aim.dy * 1000) / 1000, p: Math.round(aim.power * 1000) / 1000 });
     }
   }
 }
@@ -2916,6 +2900,10 @@ canvas.addEventListener('pointerdown', e => {
   if (i < 0) return;
   e.preventDefault();
   dragId = e.pointerId; aim = { i, dx: 1, dy: 0, power: 0 };
+  if (onlineReady() && turn === myIndex()) {
+    net.aimAt = performance.now();
+    send({ t: 'aim', i, dx: 1, dy: 0, p: 0 });
+  }
   try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* pointer already released */ }
   canvas.style.cursor = 'grabbing';
 });
